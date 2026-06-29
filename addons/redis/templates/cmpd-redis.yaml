@@ -389,6 +389,10 @@ spec:
           - /scripts/sync-acl.sh
         targetPodSelector: Any
   runtime:
+{{- with $.Values.podSecurityContext }}
+    securityContext:
+{{ toYaml . | indent 6 }}
+{{- end }}
     initContainers:
       - name: init-dbctl
         command:
@@ -458,9 +462,10 @@ spec:
   {{- if $.Values.enableMetrics }}
       - name: metrics
         imagePullPolicy: {{ $.Values.metrics.image.pullPolicy | quote }}
+{{- with $.Values.metrics.securityContext }}
         securityContext:
-          runAsNonRoot: true
-          runAsUser: 1001
+{{ toYaml . | indent 10 }}
+{{- end }}
         env:
           - name: ENDPOINT
             value: "localhost:$(SERVICE_PORT)"

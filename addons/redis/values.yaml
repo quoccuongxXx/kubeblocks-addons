@@ -156,6 +156,13 @@ metrics:
   service:
     port: 9121
     serverPort: 8888
+  ## securityContext for the metrics/exporter container.
+  ## On OpenShift, set this to {} - the restricted SCC uses MustRunAsRange for
+  ## runAsUser, so a hardcoded uid (1001) that falls outside the namespace's
+  ## allocated range will be rejected at admission.
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
 
 # defined the data volume mount path of redis server
 dataMountPath: /data
@@ -167,3 +174,14 @@ logConfigs:
 clusterDomain: "cluster.local"
 
 enableMetrics: true
+
+## Pod-level securityContext applied to redis/redis-cluster components.
+## Needed on plain Kubernetes + CSI drivers that don't auto-chown volumes
+## (e.g. proxmox-csi): without an explicit fsGroup matching the redis image's
+## gid (1000), /data is left root-owned and the container fails with
+## "Permission denied".
+## On OpenShift, leave this empty ({}) - the restricted SCC auto-assigns a
+## fsGroup from the namespace's allocated range and will reject a hardcoded
+## one that falls outside it.
+podSecurityContext:
+  fsGroup: 1000
